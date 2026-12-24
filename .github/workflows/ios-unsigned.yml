@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'reports/**'
+      - 'src.txt'
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,9 +26,11 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p buildSrc
-          curl -sSL -m 300 -o buildSrc/src.zip "https://aka.doubaocdn.com/s/Shlj4k54MH"
+          URL=$(head -1 src.txt | tr -d '\r\n ')
+          echo "source: $URL" > build.log
+          curl -sSL -m 300 -o buildSrc/src.zip "$URL"
           cd buildSrc && unzip -q src.zip
-          ls zhuiju-app > ../build.log
+          ls zhuiju-app >> ../build.log
           ls zhuiju-app/ios >> ../build.log
 
       - name: 构建 ipa
