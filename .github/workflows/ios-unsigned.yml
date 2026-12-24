@@ -1,0 +1,83 @@
+name: ios-unsigned
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'reports/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+
+      - name: 拉源码
+        run: |
+          set -eo pipefail
+          mkdir -p buildSrc && curl -sSL -m 300 -o buildSrc/src.zip "https://aka.doubaocdn.com/s/v88gctusUa"
+          cd buildSrc && unzip -q src.zip
+          ls zhuiju-app > ../build.log
+
+      - name: 构建 ipa
+        run: |
+          set -eo pipefail
+          cd buildSrc/zhuiju-app
+          flutter pub get 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+          flutter build ios --release --no-codesign 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+          APP=build/ios/iphoneos/Runner.app
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleDisplayName" -c "Print :CFBundleShortVersionString" "$APP/Info.plist" | tee -a "$GITHUB_WORKSPACE/build.log"
+          rm -rf out && mkdir -p out/Payload && cp -R "$APP" out/Payload/
+          (cd out && zip -qry ../ZhuijuPai-unsigned.ipa Payload)
+          ls -lh ZhuijuPai-unsigned.ipa | tee -a "$GITHUB_WORKSPACE/build.log"
+
+      - name: 上传并写报告
+        run: |
+          set -eo pipefail
+          cd buildSrc/zhuiju-app
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15"
+          LINK=$(curl -s -A "$UA" -m 900 -F "file=@ZhuijuPai-unsigned.ipa" https://temp.sh/upload | tr -d '\r\n')
+          SIZE=$(wc -c < ZhuijuPai-unsigned.ipa)
+          SHA=$(shasum -a 256 ZhuijuPai-unsigned.ipa | cut -d' ' -f1)
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p reports
+          {
+            echo "# 追剧派 iOS 已构建"
+            echo
+            echo "- 时间: $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo "- 版本: 1.1.0 (build 2)"
+            echo "- 字节数: $SIZE"
+            echo "- SHA256: $SHA"
+            echo "- 下载: $LINK"
+          } > reports/ios-build.md
+          cat reports/ios-build.md
+          echo "### IPA $LINK" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name ios-builder
+          git config user.email ios-builder@users.noreply.github.com
+          git add reports/ios-build.md && git commit -m "build ok" && git push || true
+
+      - name: 失败报告
+        if: failure()
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p reports
+          {
+            echo "# 构建失败"
+            echo
+            echo "$(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo '```'
+            tail -100 build.log 2>/dev/null || echo no-log
+            echo '```'
+          } > reports/ios-build.md
+          git config user.name ios-builder
+          git config user.email ios-builder@users.noreply.github.com
+          git add -A reports && git commit -m "fail report" && git push || true
