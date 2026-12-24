@@ -24,9 +24,11 @@ jobs:
       - name: 拉源码
         run: |
           set -eo pipefail
-          mkdir -p buildSrc && curl -sSL -m 300 -o buildSrc/src.zip "https://aka.doubaocdn.com/s/v88gctusUa"
+          mkdir -p buildSrc
+          curl -sSL -m 300 -o buildSrc/src.zip "https://aka.doubaocdn.com/s/Shlj4k54MH"
           cd buildSrc && unzip -q src.zip
           ls zhuiju-app > ../build.log
+          ls zhuiju-app/ios >> ../build.log
 
       - name: 构建 ipa
         run: |
