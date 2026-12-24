@@ -1,0 +1,25 @@
+# 构建失败
+
+2026-12-24 20:16 UTC
+```
+analysis_options.yaml
+android
+assets
+lib
+pubspec.lock
+pubspec.yaml
+README.md
+test
+tool
+Resolving dependencies...
+Downloading packages...
+  cupertino_icons 1.0.9 (2.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+4 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Warning: Building for device with codesigning disabled. You will have to manually codesign before deploying to device.
+Application not configured for iOS
+```
